@@ -3,6 +3,7 @@ import sys
 
 import pygame
 
+import sound
 from hint import HARDCODED, find_smallest
 from levels import LEVELS, calculate_score, calculate_stars
 from logic import NONE, detect, next_ages, step
@@ -244,6 +245,7 @@ def toggle_cell(pos):
         return
     if not in_edit_mode():
         set_message("Press Reset to edit.", FAIL)
+        sound.blocked()
         return
 
     if cell in cells:
@@ -251,13 +253,16 @@ def toggle_cell(pos):
         reset_ages()
         recompute_detected()
         set_message(DEFAULT_MESSAGE, TEXT)
+        sound.remove_cell()
     elif len(cells) >= max_cells:
         set_message(f"Limit reached ({max_cells} cells).", FAIL)
+        sound.blocked()
     else:
         cells.add(cell)
         reset_ages()
         recompute_detected()
         set_message(DEFAULT_MESSAGE, TEXT)
+        sound.place_cell()
 
 
 def advance_generation():
@@ -275,6 +280,9 @@ def advance_generation():
     if not cells:
         running = False
         set_message("Pattern died out.", FAIL)
+        sound.died_out()
+    else:
+        sound.step_tick(running)
 
 
 def play_or_pause():
@@ -284,11 +292,13 @@ def play_or_pause():
         return
     if running:
         running = False
+        sound.pause()
         return
     if generation == 0:
         take_start_snapshot()
     running = True
     last_step_time = pygame.time.get_ticks()
+    sound.play()
 
 
 def reset_cells():
@@ -301,11 +311,13 @@ def reset_cells():
     reset_ages()
     recompute_detected()
     set_message(DEFAULT_MESSAGE, TEXT)
+    sound.reset()
 
 
 def clear_cells():
     """Remove all cells and return to an empty generation zero."""
     global cells, ages, start_cells, generation, running, solved_outline
+    had_cells = bool(cells or start_cells)
     cells = set()
     ages = {}
     start_cells = set()
@@ -314,6 +326,8 @@ def clear_cells():
     solved_outline = False
     recompute_detected()
     set_message(DEFAULT_MESSAGE, TEXT)
+    if had_cells:
+        sound.clear()
 
 
 def place_pattern(pattern):
@@ -337,6 +351,7 @@ def preset_callback(pattern):
     def action():
         """Place the selected preset pattern."""
         place_pattern(pattern)
+        sound.preset()
 
     return action
 
@@ -365,6 +380,7 @@ def use_hint():
         f'Hint used (-15). Smallest {goal}: {len(solution)} cells. Press Submit to score it.',
         TEXT,
     )
+    sound.hint()
 
 
 def set_mode(new_mode):
@@ -390,6 +406,7 @@ def mode_callback(new_mode):
     def action():
         """Switch to the selected mode."""
         set_mode(new_mode)
+        sound.select()
 
     return action
 
@@ -400,6 +417,7 @@ def open_results(automatic=False):
     results_open = True
     if automatic:
         results_shown = True
+    sound.results(900 if automatic else 0)
 
 
 def show_results():
@@ -411,6 +429,7 @@ def close_results():
     """Close the results overlay."""
     global results_open
     results_open = False
+    sound.close()
 
 
 def play_again():
@@ -421,6 +440,7 @@ def play_again():
     results_open = False
     results_shown = False
     set_mode(1)
+    sound.play_again()
 
 
 def submit_answer():
@@ -434,10 +454,12 @@ def submit_answer():
     found = detect(config)
     if not config:
         set_message("Place some cells first.", FAIL)
+        sound.blocked()
         return
 
     if found != level["goal"]:
         set_message(f'Try again. Goal: {level["goal"]}. Detected: {found}.', FAIL)
+        sound.wrong()
         return
 
     level_id = level["id"]
@@ -455,6 +477,7 @@ def submit_answer():
         f'{level["name"]} found with {used} cells! Score {score}, stars: {stars}/3.',
         SUCCESS,
     )
+    sound.correct(stars)
     if len(best) == len(LEVELS) and not results_shown:
         open_results(True)
 
@@ -587,6 +610,10 @@ def handle_events(buttons, slider=None):
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             return False
+        if event.type == pygame.KEYDOWN and event.key == pygame.K_m:
+            sound.toggle_mute()
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_n:
+            sound.toggle_music()
         if results_open:
             for name in ("close", "play_again"):
                 if name in buttons:
@@ -859,6 +886,7 @@ def main():
         except Exception:
             pass
     pygame.init()
+    sound.init()
     surface = pygame.display.set_mode(
         (WIDTH, HEIGHT), pygame.SCALED | pygame.RESIZABLE
     )
@@ -879,6 +907,7 @@ def main():
             break
         speed = slider.value
         update_simulation()
+        sound.update()
         draw(surface, fonts, buttons, mouse_pos, slider)
         clock.tick(FPS)
 

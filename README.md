@@ -51,6 +51,15 @@ Presets are available only in sandbox mode. Clicking the grid during a run does 
 - **Hint (-15)**: place a smallest valid solution and apply the hint penalty.
 - **Results**: show level scores and the total out of 300.
 
+## Sound
+
+All audio is generated in code at startup by `sound.py`; no audio files or extra libraries are used. If no audio device or mixer is available, the game runs silently.
+
+- Every action has its own short retro effect: placing and removing cells, blocked actions, stepping, play/pause, reset, clear, mode and preset buttons, hints, wrong and correct answers, results, and Play Again.
+- A quiet background music loop plays by default.
+- **M**: mute or unmute everything, including while the results screen is open.
+- **N**: turn only the background music on or off.
+
 ## Game rules
 
 - A live cell with 2 or 3 live neighbours survives; otherwise it dies.
@@ -82,6 +91,7 @@ python test_hint.py
 - `logic.py`: Game of Life rules and pattern classification.
 - `levels.py`: level definitions and scoring rules.
 - `hint.py`: smallest-solution search and fallback patterns.
+- `sound.py`: generated sound effects and background music.
 - `main.py`: Pygame window, drawing, input, gameplay, and results screen.
 - `test_logic.py`: logic tests.
 - `test_levels.py`: level and scoring tests.
